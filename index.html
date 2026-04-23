@@ -1,0 +1,804 @@
+
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D 전술 슈팅 게임</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #1a202c; touch-action: none; font-family: sans-serif; user-select: none; }
+        canvas { 
+            display: block; 
+            margin: 0 auto; 
+            background-color: #2d3748; 
+            cursor: crosshair;
+            max-width: 100%; /* 화면 크기에 맞게 자동 조절 */
+            height: auto;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center h-screen relative text-white">
+
+    <!-- 캐릭터 선택 화면 -->
+    <div id="charSelect" class="absolute inset-0 bg-gray-900 flex flex-col items-center justify-center z-30">
+        <h1 class="text-5xl font-bold text-white mb-8 drop-shadow-lg">요원 선택</h1>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl px-4">
+            <button onclick="startGame('striker')" class="flex flex-col items-center bg-gray-800 p-4 rounded-xl border-4 border-blue-500 hover:bg-gray-700 transition transform hover:scale-105">
+                <div class="w-12 h-12 rounded-full bg-blue-500 mb-2 border-2 border-white"></div>
+                <h2 class="text-lg font-bold text-blue-400 mb-1">타격대</h2>
+                <p class="text-xs text-gray-400 text-center">대시 / 로켓</p>
+            </button>
+            <button onclick="startGame('defender')" class="flex flex-col items-center bg-gray-800 p-4 rounded-xl border-4 border-green-500 hover:bg-gray-700 transition transform hover:scale-105">
+                <div class="w-12 h-12 rounded-full bg-green-500 mb-2 border-2 border-white"></div>
+                <h2 class="text-lg font-bold text-green-400 mb-1">감시자</h2>
+                <p class="text-xs text-gray-400 text-center">지뢰 / 포탑</p>
+            </button>
+            <button onclick="startGame('tactician')" class="flex flex-col items-center bg-gray-800 p-4 rounded-xl border-4 border-purple-500 hover:bg-gray-700 transition transform hover:scale-105">
+                <div class="w-12 h-12 rounded-full bg-purple-500 mb-2 border-2 border-white"></div>
+                <h2 class="text-lg font-bold text-purple-400 mb-1">전략가</h2>
+                <p class="text-xs text-gray-400 text-center">수류탄 / 폭격</p>
+            </button>
+            <button onclick="startGame('initiator')" class="flex flex-col items-center bg-gray-800 p-4 rounded-xl border-4 border-yellow-500 hover:bg-gray-700 transition transform hover:scale-105">
+                <div class="w-12 h-12 rounded-full bg-yellow-500 mb-2 border-2 border-white"></div>
+                <h2 class="text-lg font-bold text-yellow-400 mb-1">척후대</h2>
+                <p class="text-xs text-gray-400 text-center">스캔 / EMP</p>
+            </button>
+            <button onclick="startGame('support')" class="flex flex-col items-center bg-gray-800 p-4 rounded-xl border-4 border-pink-500 hover:bg-gray-700 transition transform hover:scale-105">
+                <div class="w-12 h-12 rounded-full bg-pink-500 mb-2 border-2 border-white"></div>
+                <h2 class="text-lg font-bold text-pink-400 mb-1">지원가</h2>
+                <p class="text-xs text-gray-400 text-center">회복 / 초과치유</p>
+            </button>
+            <button onclick="startGame('recon')" class="flex flex-col items-center bg-gray-800 p-4 rounded-xl border-4 border-teal-500 hover:bg-gray-700 transition transform hover:scale-105">
+                <div class="w-12 h-12 rounded-full bg-teal-500 mb-2 border-2 border-white"></div>
+                <h2 class="text-lg font-bold text-teal-400 mb-1">정찰대</h2>
+                <p class="text-xs text-gray-400 text-center">질주 / 관통레이저</p>
+            </button>
+            <button onclick="startGame('heavy')" class="flex flex-col items-center bg-gray-800 p-4 rounded-xl border-4 border-orange-500 hover:bg-gray-700 transition transform hover:scale-105">
+                <div class="w-12 h-12 rounded-full bg-orange-500 mb-2 border-2 border-white"></div>
+                <h2 class="text-lg font-bold text-orange-400 mb-1">중갑병</h2>
+                <p class="text-xs text-gray-400 text-center">무적방패 / 지진파</p>
+            </button>
+            <button onclick="startGame('trickster')" class="flex flex-col items-center bg-gray-800 p-4 rounded-xl border-4 border-indigo-500 hover:bg-gray-700 transition transform hover:scale-105">
+                <div class="w-12 h-12 rounded-full bg-indigo-500 mb-2 border-2 border-white"></div>
+                <h2 class="text-lg font-bold text-indigo-400 mb-1">교란꾼</h2>
+                <p class="text-xs text-gray-400 text-center">투명화 / 순간이동</p>
+            </button>
+        </div>
+    </div>
+
+    <!-- 게임 UI -->
+    <div id="gameUI" class="absolute top-4 left-4 right-4 flex justify-between items-start z-10 pointer-events-none max-w-[800px] mx-auto w-full px-4 hidden">
+        <div class="flex flex-col gap-1">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-xl drop-shadow-md">HP:</span>
+                <div class="w-48 h-6 bg-gray-800 border-2 border-gray-600 rounded overflow-hidden shadow-lg">
+                    <div id="hpBar" class="h-full bg-green-500 w-full transition-all duration-200"></div>
+                </div>
+            </div>
+            <span id="scoreText" class="font-bold text-lg text-yellow-400 drop-shadow-md">처치 수: 0</span>
+        </div>
+        <div class="text-right bg-gray-800/80 p-2 rounded border border-gray-600 shadow-lg pointer-events-auto">
+            <div class="text-xs text-gray-400">[Q] 일반 스킬</div>
+            <div id="qStatus" class="text-sm font-bold text-green-400 mb-1">준비 완료</div>
+            <div class="text-xs text-gray-400">[E] 특수 스킬</div>
+            <div id="eStatus" class="text-sm font-bold text-green-400 mb-1">준비 완료</div>
+            <div class="text-xs text-gray-400">[Space] 연막탄</div>
+            <div id="skillStatus" class="text-sm font-bold text-blue-400 mb-1">대기중</div>
+            <div class="text-xs text-gray-400">[X] 궁극기</div>
+            <div id="ultStatus" class="text-sm font-bold text-yellow-500">충전 중: 0/5</div>
+        </div>
+    </div>
+
+    <!-- 보스 UI -->
+    <div id="bossUI" class="absolute top-16 left-1/2 transform -translate-x-1/2 w-[400px] hidden z-10 pointer-events-none flex-col items-center">
+        <span class="font-bold text-2xl text-red-500 mb-1 drop-shadow-[0_0_10px_rgba(239,68,68,0.8)] animate-pulse">⚠️ BOSS ⚠️</span>
+        <div class="w-full h-8 bg-gray-900 border-2 border-red-700 rounded-full overflow-hidden shadow-[0_0_15px_rgba(220,38,38,0.4)]">
+            <div id="bossHpBar" class="h-full bg-gradient-to-r from-red-600 to-purple-600 w-full transition-all duration-100"></div>
+        </div>
+    </div>
+
+    <!-- 게임 오버 화면 -->
+    <div id="gameOver" class="absolute inset-0 bg-black/80 hidden flex-col items-center justify-center z-40">
+        <h1 class="text-6xl font-bold text-red-500 mb-2">GAME OVER</h1>
+        <p id="finalScore" class="text-2xl text-white mb-8">최종 처치 수: 0</p>
+        <button onclick="location.reload()" class="px-8 py-4 bg-blue-600 hover:bg-blue-500 rounded-lg text-2xl font-bold transition shadow-lg shadow-blue-500/50 pointer-events-auto cursor-pointer">요원 재선택</button>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="600" class="shadow-2xl shadow-black rounded-xl border-4 border-gray-700 hidden"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const hpBar = document.getElementById('hpBar');
+        const qStatus = document.getElementById('qStatus');
+        const eStatus = document.getElementById('eStatus');
+        const skillStatus = document.getElementById('skillStatus');
+        const ultStatus = document.getElementById('ultStatus');
+        const scoreText = document.getElementById('scoreText');
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalScoreText = document.getElementById('finalScore');
+        const bossUI = document.getElementById('bossUI');
+        const bossHpBar = document.getElementById('bossHpBar');
+
+        // 게임 상태 관리
+        let isGameOver = false;
+        let score = 0;
+        let frameCount = 0;
+        let currentAgent = 'striker';
+        let nextBossScore = 15; 
+        let loopId;
+
+        // 마우스 및 입력
+        const mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+        const keys = { w: false, a: false, s: false, d: false };
+        let isMouseDown = false;
+        let lastFireTime = 0;
+
+        // 캐릭터 데이터
+        const AGENTS = {
+            striker: { color: '#3b82f6', speed: 4.5, hp: 80, maxHp: 80, smokeCd: 8000, qCd: 4000, eCd: 6000, ultName: '로켓 런처', qName: '순간 대시', eName: '섬광탄' },
+            defender: { color: '#22c55e', speed: 2.0, hp: 150, maxHp: 150, smokeCd: 8000, qCd: 6000, eCd: 8000, ultName: '자동 포탑', qName: '지뢰 설치', eName: '방벽 생성' },
+            tactician: { color: '#a855f7', speed: 3.0, hp: 100, maxHp: 100, smokeCd: 4000, qCd: 6000, eCd: 8000, ultName: '궤도 폭격', qName: '파편탄', eName: '전투 자극제' },
+            initiator: { color: '#eab308', speed: 3.8, hp: 100, maxHp: 100, smokeCd: 8000, qCd: 8000, eCd: 6000, ultName: '광역 EMP', qName: '레이더 스캔', eName: '폭발 화살' },
+            support: { color: '#ec4899', speed: 3.5, hp: 100, maxHp: 100, smokeCd: 8000, qCd: 5000, eCd: 4000, ultName: '초과 치유', qName: '응급 처치', eName: '치유 파동' },
+            recon: { color: '#14b8a6', speed: 4.0, hp: 80, maxHp: 80, smokeCd: 6000, qCd: 7000, eCd: 10000, ultName: '관통 레이저', qName: '전력 질주', eName: '환영 분신' },
+            heavy: { color: '#ea580c', speed: 1.8, hp: 250, maxHp: 250, smokeCd: 10000, qCd: 8000, eCd: 5000, ultName: '지진파', qName: '무적 방패', eName: '산탄 발사' },
+            trickster: { color: '#4f46e5', speed: 4.2, hp: 90, maxHp: 90, smokeCd: 5000, qCd: 8000, eCd: 8000, ultName: '순간이동', qName: '투명화', eName: '독성 지대' }
+        };
+
+        // 플레이어 
+        const player = { x: 400, y: 500, r: 12, color: '#fff', speed: 3, hp: 100, maxHp: 100 };
+
+        // 오브젝트 배열
+        const bullets = [];
+        const enemies = [];
+        const smokes = [];
+        
+        // 궁극기 이펙트 배열
+        const orbitalStrikes = []; 
+        const rockets = []; 
+        const turrets = []; 
+        const lasers = []; 
+        const earthquakes = []; 
+        const teleports = []; 
+        const heals = []; 
+        let empEndTime = 0; 
+        let empStartTime = 0; 
+        
+        // Q 스킬 이펙트 배열
+        const traps = [];
+        const grenades = [];
+        const scans = [];
+
+        // E 스킬 이펙트 배열
+        const flashes = [];
+        const eWalls = [];
+        const decoys = [];
+        const poisonPools = [];
+
+        let buffUntil = 0;
+        let buffType = ''; // 'speed', 'shield', 'invis'
+        let stimUntil = 0; // 전투 자극제 버프 지속시간
+
+        // 쿨타임 관리
+        let ultCharge = 0;
+        const maxUltCharge = 5; 
+        let lastSmokeTime = 0;
+        let smokeCooldown = 8000; 
+        let lastQTime = 0;
+        let qCooldown = 5000; 
+        let lastETime = 0;
+        let eCooldown = 5000;
+
+        // 맵 벽
+        const walls = [
+            { x: 150, y: 150, w: 200, h: 40 },
+            { x: 450, y: 150, w: 200, h: 40 },
+            { x: 380, y: 300, w: 40, h: 150 },
+            { x: 150, y: 400, w: 40, h: 100 },
+            { x: 610, y: 400, w: 40, h: 100 },
+        ];
+
+        // 유틸리티
+        function clamp(val, min, max) { return Math.max(min, Math.min(max, val)); }
+        function circleRectCollide(circleX, circleY, circleR, rect) {
+            let cx = clamp(circleX, rect.x, rect.x + rect.w);
+            let cy = clamp(circleY, rect.y, rect.y + rect.h);
+            let dx = circleX - cx; let dy = circleY - cy;
+            return (dx * dx + dy * dy) < (circleR * circleR);
+        }
+        function hasLineOfSight(x1, y1, x2, y2) {
+            const dist = Math.hypot(x2 - x1, y2 - y1);
+            const steps = Math.max(20, Math.ceil(dist / 5)); // 5픽셀 단위로 촘촘하게 체크하여 얇은 벽도 건너뛰지 않음
+            const dx = (x2 - x1) / steps; const dy = (y2 - y1) / steps;
+            for (let i = 0; i <= steps; i++) {
+                let px = x1 + dx * i; let py = y1 + dy * i;
+                
+                // 1. 기본 맵 벽 시야 차단
+                for (let w of walls) { if (px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h) return false; }
+                
+                // 2. 연막탄 시야 차단
+                for (let s of smokes) { if (Math.hypot(px - s.x, py - s.y) < s.r) return false; }
+                
+                // 3. 유저가 생성한 방벽(E 스킬) 시야 차단 추가
+                for (let ew of eWalls) {
+                    let hx = ew.x + Math.cos(ew.angle)*(ew.w/2); let hy = ew.y + Math.sin(ew.angle)*(ew.w/2);
+                    let tx = ew.x - Math.cos(ew.angle)*(ew.w/2); let ty = ew.y - Math.sin(ew.angle)*(ew.w/2);
+                    let l2 = (hx-tx)**2 + (hy-ty)**2;
+                    let t = Math.max(0, Math.min(1, ((px-tx)*(hx-tx) + (py-ty)*(hy-ty))/l2));
+                    let projX = tx + t*(hx-tx); let projY = ty + t*(hy-ty);
+                    if (Math.hypot(px - projX, py - projY) < ew.h) return false;
+                }
+            }
+            return true;
+        }
+
+        // 입력 처리
+        window.addEventListener('keydown', (e) => {
+            if(isGameOver) return;
+            const key = e.key.toLowerCase();
+            if (keys.hasOwnProperty(key)) keys[key] = true;
+            
+            const now = Date.now();
+
+            // Q 스킬
+            if (e.code === 'KeyQ' && now - lastQTime > qCooldown) {
+                lastQTime = now;
+                if (currentAgent === 'striker') { 
+                    let angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+                    let prevX = player.x; let prevY = player.y;
+                    player.x += Math.cos(angle) * 120; player.y += Math.sin(angle) * 120;
+                    player.x = clamp(player.x, player.r, canvas.width - player.r);
+                    player.y = clamp(player.y, player.r, canvas.height - player.r);
+                    for (let w of walls) { if (circleRectCollide(player.x, player.y, player.r, w)) { player.x = prevX; player.y = prevY; } }
+                } else if (currentAgent === 'defender') { 
+                    traps.push({x: player.x, y: player.y, r: 25, createdAt: now});
+                } else if (currentAgent === 'tactician') { 
+                    grenades.push({x: mouse.x, y: mouse.y, r: 80, createdAt: now, delay: 1000, exploded: false});
+                } else if (currentAgent === 'initiator') { 
+                    scans.push({x: player.x, y: player.y, createdAt: now});
+                    for (let en of enemies) en.stunnedUntil = now + 1500;
+                } else if (currentAgent === 'support') { 
+                    player.hp = Math.min(player.maxHp, player.hp + 40); updateUI();
+                } else if (currentAgent === 'recon') { 
+                    buffUntil = now + 3000; buffType = 'speed';
+                } else if (currentAgent === 'heavy') { 
+                    buffUntil = now + 3000; buffType = 'shield';
+                } else if (currentAgent === 'trickster') { 
+                    buffUntil = now + 3000; buffType = 'invis';
+                }
+                updateSkillUI();
+            }
+
+            // E 스킬
+            if (e.code === 'KeyE' && now - lastETime > eCooldown) {
+                lastETime = now;
+                if (currentAgent === 'striker') { // 섬광탄
+                    flashes.push({x: mouse.x, y: mouse.y, createdAt: now});
+                    for (let en of enemies) {
+                        if (Math.hypot(en.x - mouse.x, en.y - mouse.y) < 150) en.stunnedUntil = now + 2000;
+                    }
+                } else if (currentAgent === 'defender') { // 방벽 생성
+                    let angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+                    eWalls.push({x: mouse.x, y: mouse.y, angle: angle + Math.PI/2, w: 100, h: 10, createdAt: now});
+                } else if (currentAgent === 'tactician') { // 전투 자극제
+                    stimUntil = now + 4000; // 4초간 이속/공속 증가
+                } else if (currentAgent === 'initiator') { // 폭발 화살
+                    shoot(player.x, player.y, mouse.x, mouse.y, false, 50, '#eab308', 8); 
+                } else if (currentAgent === 'support') { // 치유 파동
+                    player.hp = Math.min(player.maxHp, player.hp + 30); updateUI();
+                } else if (currentAgent === 'recon') { // 환영 분신
+                    decoys.push({x: player.x, y: player.y, createdAt: now, hp: 50});
+                } else if (currentAgent === 'heavy') { // 산탄 발사
+                    let angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+                    for(let i=-2; i<=2; i++) {
+                        let a = angle + (i * 0.15);
+                        let tx = player.x + Math.cos(a)*10; let ty = player.y + Math.sin(a)*10;
+                        shoot(player.x, player.y, tx, ty, false, 15, '#ea580c', 5);
+                    }
+                } else if (currentAgent === 'trickster') { // 독성 지대
+                    poisonPools.push({x: mouse.x, y: mouse.y, r: 80, createdAt: now, duration: 4000});
+                }
+                updateSkillUI();
+            }
+
+            // Space (연막)
+            if (e.code === 'Space' && now - lastSmokeTime > smokeCooldown) {
+                smokes.push({ x: mouse.x, y: mouse.y, r: 60, createdAt: now, duration: 5000 });
+                lastSmokeTime = now; updateSkillUI();
+            }
+            
+            // X (궁극기)
+            if (e.code === 'KeyX' && ultCharge >= maxUltCharge) {
+                if (currentAgent === 'tactician') { 
+                    orbitalStrikes.push({ x: mouse.x, y: mouse.y, r: 100, createdAt: now, delay: 1500, duration: 500, exploded: false });
+                } else if (currentAgent === 'striker') { 
+                    rockets.push({ x: player.x, y: player.y, targetX: mouse.x, targetY: mouse.y, angle: Math.atan2(mouse.y - player.y, mouse.x - player.x), speed: 12 });
+                } else if (currentAgent === 'defender') { 
+                    turrets.push({ x: mouse.x, y: mouse.y, createdAt: now, lastShot: 0 });
+                } else if (currentAgent === 'initiator') { 
+                    empStartTime = now; empEndTime = now + 4000;
+                } else if (currentAgent === 'support') { 
+                    player.maxHp = 200; player.hp = 200; heals.push({x: player.x, y: player.y, createdAt: now}); updateUI();
+                } else if (currentAgent === 'recon') { 
+                    let angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+                    lasers.push({ x: player.x, y: player.y, angle: angle, createdAt: now, duration: 400 });
+                    let lx = player.x, ly = player.y; let dx = Math.cos(angle) * 10, dy = Math.sin(angle) * 10;
+                    for(let step=0; step<100; step++) {
+                        lx += dx; ly += dy;
+                        for(let j=enemies.length-1; j>=0; j--) {
+                            if (Math.hypot(enemies[j].x - lx, enemies[j].y - ly) < enemies[j].r + 15) {
+                                if(enemies[j].isBoss) { enemies[j].hp -= 5; if(enemies[j].hp<=0) killEnemy(j); }
+                                else killEnemy(j);
+                            }
+                        }
+                    }
+                } else if (currentAgent === 'heavy') { 
+                    earthquakes.push({ x: player.x, y: player.y, createdAt: now, duration: 600, maxR: 250 });
+                } else if (currentAgent === 'trickster') { 
+                    let hitWall = false;
+                    for (let w of walls) { if (circleRectCollide(mouse.x, mouse.y, player.r, w)) hitWall = true; }
+                    if (mouse.x < player.r || mouse.x > canvas.width - player.r || mouse.y < player.r || mouse.y > canvas.height - player.r) hitWall = true;
+                    if (!hitWall) {
+                        teleports.push({x1: player.x, y1: player.y, x2: mouse.x, y2: mouse.y, createdAt: now});
+                        player.x = mouse.x; player.y = mouse.y;
+                    } else return; 
+                }
+                ultCharge = 0; updateSkillUI();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const key = e.key.toLowerCase();
+            if (keys.hasOwnProperty(key)) keys[key] = false;
+        });
+        
+        // 캔버스 크기 대응 마우스 위치 보정
+        function updateMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            mouse.x = (e.clientX - rect.left) * scaleX;
+            mouse.y = (e.clientY - rect.top) * scaleY;
+        }
+        canvas.addEventListener('mousemove', updateMousePos);
+        
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 0 && !isGameOver) isMouseDown = true;
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            if (e.button === 0) isMouseDown = false;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isMouseDown = false; // 마우스가 캔버스 밖으로 나가면 사격 중지
+        });
+
+        // 생성 함수
+        function shoot(sx, sy, tx, ty, isEnemy, damage = 10, color = null, radius = 4) {
+            const angle = Math.atan2(ty - sy, tx - sx);
+            let pSpeed = Date.now() < stimUntil ? 16 : 12; // 자극제 공속/투사체속도 버프
+            bullets.push({
+                x: sx, y: sy, vx: Math.cos(angle) * (isEnemy?4:8), vy: Math.sin(angle) * (isEnemy?8:pSpeed),
+                r: radius, color: color || (isEnemy ? '#ef4444' : '#eab308'), isEnemy: isEnemy, damage: damage
+            });
+        }
+        function spawnEnemy() {
+            let x = Math.random() < 0.5 ? (Math.random()<0.5 ? -20 : canvas.width+20) : Math.random()*canvas.width;
+            let y = x < 0 || x > canvas.width ? Math.random()*canvas.height : (Math.random()<0.5 ? -20 : canvas.height+20);
+            enemies.push({ x: x, y: y, r: 12, color: '#ef4444', hp: 20, maxHp: 20, speed: 1.5, lastShot: Date.now() + Math.random()*1000 });
+        }
+        function spawnBoss() {
+            enemies.push({ x: canvas.width/2, y: -50, r: 35, color: '#4c1d95', hp: 400+(score*10), maxHp: 400+(score*10), speed: 0.8, lastShot: Date.now(), lastSpread: Date.now(), isBoss: true });
+        }
+        function killEnemy(index) {
+            let e = enemies[index];
+            score += e.isBoss ? 5 : 1;
+            ultCharge = Math.min(maxUltCharge, ultCharge + (e.isBoss ? maxUltCharge : 1));
+            enemies.splice(index, 1);
+            updateSkillUI(); updateUI();
+        }
+
+        // UI 갱신
+        function updateUI() {
+            let hpPercent = (player.hp / player.maxHp) * 100;
+            hpBar.style.width = Math.max(0, hpPercent) + '%';
+            hpBar.className = hpPercent < 30 ? "h-full w-full transition-all duration-200 bg-red-500" : "h-full w-full transition-all duration-200 bg-green-500";
+            scoreText.innerText = `처치 수: ${score}`;
+
+            let boss = enemies.find(e => e.isBoss);
+            if (boss) {
+                bossUI.classList.remove('hidden'); bossUI.classList.add('flex');
+                bossHpBar.style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
+            } else { bossUI.classList.add('hidden'); bossUI.classList.remove('flex'); }
+        }
+        function updateSkillUI() {
+            const now = Date.now();
+            let remainQ = ((qCooldown - (now - lastQTime)) / 1000).toFixed(1);
+            qStatus.innerText = remainQ > 0 ? `대기: ${remainQ}초` : `[${AGENTS[currentAgent].qName}] 완료`;
+            qStatus.className = remainQ > 0 ? "text-sm font-bold text-gray-500 mb-1" : "text-sm font-bold text-green-400 mb-1";
+
+            let remainE = ((eCooldown - (now - lastETime)) / 1000).toFixed(1);
+            eStatus.innerText = remainE > 0 ? `대기: ${remainE}초` : `[${AGENTS[currentAgent].eName}] 완료`;
+            eStatus.className = remainE > 0 ? "text-sm font-bold text-gray-500 mb-1" : "text-sm font-bold text-green-400 mb-1";
+
+            let remainSmoke = ((smokeCooldown - (now - lastSmokeTime)) / 1000).toFixed(1);
+            skillStatus.innerText = remainSmoke > 0 ? `대기: ${remainSmoke}초` : `준비 완료`;
+            skillStatus.className = remainSmoke > 0 ? "text-sm font-bold text-gray-500 mb-1" : "text-sm font-bold text-blue-400 mb-1";
+
+            if (ultCharge >= maxUltCharge) {
+                ultStatus.innerText = `[${AGENTS[currentAgent].ultName}] 완료!`;
+                ultStatus.className = "text-sm font-bold text-red-500 animate-pulse";
+            } else {
+                ultStatus.innerText = `충전 중: ${ultCharge}/${maxUltCharge}`;
+                ultStatus.className = "text-sm font-bold text-yellow-500";
+            }
+        }
+
+        // 메인 로직 
+        function update() {
+            if (isGameOver) return;
+            frameCount++; const now = Date.now();
+
+            // 1. 플레이어 이동
+            let px = player.x, py = player.y;
+            let currentSpeed = (now < buffUntil && buffType === 'speed') ? player.speed * 1.6 : player.speed;
+            if (now < stimUntil) currentSpeed *= 1.3; // 자극제 이속 버프
+            if (keys.w) player.y -= currentSpeed; if (keys.s) player.y += currentSpeed;
+            if (keys.a) player.x -= currentSpeed; if (keys.d) player.x += currentSpeed;
+            
+            player.x = clamp(player.x, player.r, canvas.width - player.r);
+            player.y = clamp(player.y, player.r, canvas.height - player.r);
+            for (let w of walls) {
+                if (circleRectCollide(player.x, player.y, player.r, w)) {
+                    if (circleRectCollide(player.x, py, player.r, w)) player.x = px;
+                    if (circleRectCollide(px, player.y, player.r, w)) player.y = py;
+                }
+            }
+
+            // 자동 연사 로직 (마우스 좌클릭 유지 시)
+            let currentFireRate = (now < stimUntil) ? 80 : 150; // 전투 자극제 상태면 연사 속도 증가
+            if (isMouseDown && now - lastFireTime > currentFireRate) {
+                shoot(player.x, player.y, mouse.x, mouse.y, false);
+                lastFireTime = now;
+            }
+
+            // 2. 수명 관리
+            updateSkillUI();
+            for (let i=smokes.length-1; i>=0; i--) if(now-smokes[i].createdAt > smokes[i].duration) smokes.splice(i,1);
+            for (let i=turrets.length-1; i>=0; i--) if(now-turrets[i].createdAt > 10000) turrets.splice(i,1);
+            for (let i=scans.length-1; i>=0; i--) if(now-scans[i].createdAt > 800) scans.splice(i,1);
+            for (let i=lasers.length-1; i>=0; i--) if(now-lasers[i].createdAt > lasers[i].duration) lasers.splice(i,1);
+            for (let i=teleports.length-1; i>=0; i--) if(now-teleports[i].createdAt > 300) teleports.splice(i,1);
+            for (let i=heals.length-1; i>=0; i--) {
+                if(now-heals[i].createdAt > 600) heals.splice(i,1);
+                else { heals[i].x = player.x; heals[i].y = player.y; }
+            }
+            
+            for (let i=flashes.length-1; i>=0; i--) if(now-flashes[i].createdAt > 500) flashes.splice(i,1);
+            for (let i=eWalls.length-1; i>=0; i--) if(now-eWalls[i].createdAt > 5000) eWalls.splice(i,1);
+            for (let i=decoys.length-1; i>=0; i--) if(now-decoys[i].createdAt > 5000 || decoys[i].hp <= 0) decoys.splice(i,1);
+            for (let i=poisonPools.length-1; i>=0; i--) {
+                let p = poisonPools[i];
+                if(now - p.createdAt > p.duration) poisonPools.splice(i,1);
+                else {
+                    for (let j=enemies.length-1; j>=0; j--) {
+                        if (Math.hypot(enemies[j].x - p.x, enemies[j].y - p.y) < p.r + enemies[j].r) {
+                            enemies[j].hp -= 0.5;
+                            if(enemies[j].hp <= 0) killEnemy(j);
+                        }
+                    }
+                }
+            }
+
+            // 3. 총알 로직
+            for (let i=bullets.length-1; i>=0; i--) {
+                let b = bullets[i]; b.x += b.vx; b.y += b.vy;
+                if (b.x<0 || b.x>canvas.width || b.y<0 || b.y>canvas.height) { bullets.splice(i,1); continue; }
+                
+                let hitWall = false;
+                for (let w of walls) if (circleRectCollide(b.x, b.y, b.r, w)) { hitWall = true; break; }
+
+                for (let ew of eWalls) {
+                    let hx = ew.x + Math.cos(ew.angle)*(ew.w/2); let hy = ew.y + Math.sin(ew.angle)*(ew.w/2);
+                    let tx = ew.x - Math.cos(ew.angle)*(ew.w/2); let ty = ew.y - Math.sin(ew.angle)*(ew.w/2);
+                    let l2 = (hx-tx)**2 + (hy-ty)**2;
+                    let t = Math.max(0, Math.min(1, ((b.x-tx)*(hx-tx) + (b.y-ty)*(hy-ty))/l2));
+                    let projX = tx + t*(hx-tx); let projY = ty + t*(hy-ty);
+                    if (Math.hypot(b.x - projX, b.y - projY) < b.r + ew.h) { hitWall = true; break; }
+                }
+
+                if (hitWall) { bullets.splice(i,1); continue; }
+
+                if (b.isEnemy) {
+                    let hitDecoy = false;
+                    for (let d of decoys) {
+                        if (Math.hypot(b.x - d.x, b.y - d.y) < player.r + b.r) {
+                            d.hp -= b.damage || 10;
+                            hitDecoy = true; break;
+                        }
+                    }
+                    if (hitDecoy) { bullets.splice(i, 1); continue; }
+
+                    if (Math.hypot(b.x - player.x, b.y - player.y) < player.r + b.r) {
+                        bullets.splice(i, 1);
+                        if (!(now < buffUntil && buffType === 'shield')) {
+                            player.hp -= b.damage || 10; updateUI();
+                            if (player.hp <= 0) { isGameOver = true; finalScoreText.innerText = `최종 처치 수: ${score}`; gameOverScreen.style.display = 'flex'; }
+                        }
+                    }
+                } else {
+                    for (let j=enemies.length-1; j>=0; j--) {
+                        if (Math.hypot(b.x - enemies[j].x, b.y - enemies[j].y) < enemies[j].r + b.r) {
+                            enemies[j].hp -= b.damage; bullets.splice(i, 1);
+                            if (enemies[j].hp <= 0) killEnemy(j);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // 4. 스킬 이펙트 로직
+            for (let i=orbitalStrikes.length-1; i>=0; i--) { 
+                let os = orbitalStrikes[i];
+                if (now - os.createdAt > os.delay && !os.exploded) {
+                    os.exploded = true;
+                    for (let j=enemies.length-1; j>=0; j--) if (Math.hypot(enemies[j].x - os.x, enemies[j].y - os.y) < os.r + enemies[j].r) {
+                        if(enemies[j].isBoss) { enemies[j].hp -= 200; if(enemies[j].hp<=0) killEnemy(j); } else killEnemy(j);
+                    }
+                }
+                if (now - os.createdAt > os.delay + os.duration) orbitalStrikes.splice(i, 1);
+            }
+            for (let i=rockets.length-1; i>=0; i--) { 
+                let r = rockets[i];
+                let hitWall = false; for (let w of walls) if (circleRectCollide(r.x, r.y, 8, w)) hitWall = true;
+                if (Math.hypot(r.targetX - r.x, r.targetY - r.y) < r.speed || hitWall) {
+                    orbitalStrikes.push({ x: r.x, y: r.y, r: 80, createdAt: now, delay: 0, duration: 400, exploded: false });
+                    rockets.splice(i, 1);
+                } else { r.x += Math.cos(r.angle) * r.speed; r.y += Math.sin(r.angle) * r.speed; }
+            }
+            for (let i=grenades.length-1; i>=0; i--) { 
+                let g = grenades[i];
+                if (now - g.createdAt > g.delay && !g.exploded) {
+                    g.exploded = true;
+                    for (let j=enemies.length-1; j>=0; j--) if (Math.hypot(enemies[j].x - g.x, enemies[j].y - g.y) < g.r + enemies[j].r) {
+                        if(enemies[j].isBoss) { enemies[j].hp -= 150; if(enemies[j].hp<=0) killEnemy(j); } else killEnemy(j);
+                    }
+                }
+                if (now - g.createdAt > g.delay + 300) grenades.splice(i, 1);
+            }
+            for (let i=traps.length-1; i>=0; i--) { 
+                let t = traps[i], triggered = false;
+                for (let j=enemies.length-1; j>=0; j--) if (Math.hypot(enemies[j].x - t.x, enemies[j].y - t.y) < t.r + enemies[j].r) {
+                    triggered = true;
+                    if(enemies[j].isBoss) { enemies[j].hp -= 150; if(enemies[j].hp<=0) killEnemy(j); } else killEnemy(j);
+                }
+                if (triggered) traps.splice(i, 1);
+            }
+            for (let i=earthquakes.length-1; i>=0; i--) { 
+                let eq = earthquakes[i], prog = (now - eq.createdAt) / eq.duration;
+                if (prog > 1) { earthquakes.splice(i, 1); continue; }
+                let cr = eq.maxR * prog;
+                for (let j=enemies.length-1; j>=0; j--) if (Math.hypot(enemies[j].x - eq.x, enemies[j].y - eq.y) < cr + enemies[j].r) {
+                    if(enemies[j].isBoss) { enemies[j].hp -= 5; if(enemies[j].hp<=0) killEnemy(j); } else killEnemy(j);
+                }
+                for (let j=bullets.length-1; j>=0; j--) if (bullets[j].isEnemy && Math.hypot(bullets[j].x - eq.x, bullets[j].y - eq.y) < cr) bullets.splice(j, 1);
+            }
+            for (let t of turrets) { 
+                if (now - t.lastShot > 600) {
+                    let closest = null, minDist = 250;
+                    for (let e of enemies) {
+                        let d = Math.hypot(e.x - t.x, e.y - t.y);
+                        if (d < minDist && hasLineOfSight(t.x, t.y, e.x, e.y)) { minDist = d; closest = e; }
+                    }
+                    if (closest) { shoot(t.x, t.y, closest.x, closest.y, false); t.lastShot = now; }
+                }
+            }
+
+            // 5. 적/보스 AI 로직
+            for (let i=0; i<enemies.length; i++) {
+                let e = enemies[i];
+                if (now < empEndTime || (e.stunnedUntil && now < e.stunnedUntil)) continue;
+                
+                let targetX = player.x, targetY = player.y;
+                let isDecoyTarget = false;
+                if (decoys.length > 0) {
+                    let d = decoys[0];
+                    if (hasLineOfSight(e.x, e.y, d.x, d.y)) { targetX = d.x; targetY = d.y; isDecoyTarget = true; }
+                }
+
+                let canSee = hasLineOfSight(e.x, e.y, targetX, targetY);
+                if (now < buffUntil && buffType === 'invis' && !isDecoyTarget) canSee = false;
+
+                if (e.isBoss) {
+                    const angle = Math.atan2(targetY - e.y, targetX - e.x);
+                    e.x += Math.cos(angle) * e.speed; e.y += Math.sin(angle) * e.speed;
+                    if (now - e.lastSpread > 4000) { 
+                        for(let a=0; a<Math.PI*2; a+=Math.PI/4) shoot(e.x, e.y, e.x+Math.cos(a)*10, e.y+Math.sin(a)*10, true, 10, '#c084fc', 6);
+                        e.lastSpread = now;
+                    }
+                    if (now - e.lastShot > 1200 && canSee) { 
+                        shoot(e.x, e.y, targetX, targetY, true, 20, '#9333ea', 8); e.lastShot = now;
+                    }
+                } else if (canSee) {
+                    if (Math.hypot(targetX - e.x, targetY - e.y) > 150) {
+                        const angle = Math.atan2(targetY - e.y, targetX - e.x);
+                        let nx = e.x + Math.cos(angle)*e.speed, ny = e.y + Math.sin(angle)*e.speed;
+                        let hit = false; for(let w of walls) if(circleRectCollide(nx, ny, e.r, w)) hit = true;
+                        if(!hit) { e.x = nx; e.y = ny; }
+                    }
+                    if (now - e.lastShot > 1500) {
+                        shoot(e.x, e.y, targetX + (Math.random()-0.5)*40, targetY + (Math.random()-0.5)*40, true);
+                        e.lastShot = now;
+                    }
+                }
+            }
+
+            // 6. 스폰
+            if (score >= nextBossScore && !enemies.some(e => e.isBoss)) { spawnBoss(); nextBossScore += 20; }
+            if (frameCount % Math.max(60, 150 - Math.floor(score/5)*10) === 0) spawnEnemy();
+        }
+
+        // 렌더링
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const now = Date.now();
+
+            // 맵 & 벽
+            ctx.strokeStyle = '#4a5568'; ctx.lineWidth = 1;
+            for(let i=0; i<canvas.width; i+=40) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height); ctx.stroke(); }
+            for(let i=0; i<canvas.height; i+=40) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(canvas.width, i); ctx.stroke(); }
+            ctx.fillStyle = '#718096'; ctx.strokeStyle = '#2d3748'; ctx.lineWidth = 2;
+            for (let w of walls) { ctx.fillRect(w.x, w.y, w.w, w.h); ctx.strokeRect(w.x, w.y, w.w, w.h); }
+
+            // 바닥 이펙트
+            for (let s of scans) {
+                let alpha = 1 - ((now - s.createdAt) / 800);
+                ctx.beginPath(); ctx.arc(s.x, s.y, (now - s.createdAt)*1.5, 0, Math.PI*2);
+                ctx.strokeStyle = `rgba(234, 179, 8, ${alpha})`; ctx.lineWidth = 3; ctx.stroke();
+            }
+            if (now - empStartTime < 300) { ctx.fillStyle = 'rgba(234, 179, 8, 0.2)'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+
+            for (let t of traps) {
+                ctx.beginPath(); ctx.arc(t.x, t.y, 8, 0, Math.PI*2); ctx.fillStyle = '#22c55e'; ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.strokeStyle = 'rgba(34, 197, 94, 0.3)'; ctx.stroke();
+            }
+            for (let g of grenades) {
+                if (!g.exploded) {
+                    ctx.beginPath(); ctx.arc(g.x, g.y, 8, 0, Math.PI*2); ctx.fillStyle = (now-g.createdAt)%200<100 ? '#f87171' : '#7f1d1d'; ctx.fill();
+                    ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI*2); ctx.strokeStyle = 'rgba(248, 113, 113, 0.3)'; ctx.stroke();
+                } else { ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI*2); ctx.fillStyle = 'rgba(248, 113, 113, 0.8)'; ctx.fill(); }
+            }
+
+            // 적
+            let isEmp = now < empEndTime;
+            for (let e of enemies) {
+                ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI*2);
+                if (e.isBoss) {
+                    ctx.fillStyle = isEmp ? '#fde047' : e.color; ctx.shadowBlur = 20; ctx.shadowColor = '#c084fc'; ctx.fill(); ctx.shadowBlur = 0;
+                    ctx.strokeStyle = isEmp ? '#ca8a04' : '#581c87'; ctx.lineWidth = 4; ctx.stroke();
+                    ctx.beginPath(); ctx.arc(e.x, e.y, e.r*0.4, 0, Math.PI*2); ctx.fillStyle = isEmp ? '#fef08a' : '#f3e8ff'; ctx.fill();
+                } else {
+                    ctx.fillStyle = isEmp || (e.stunnedUntil && now < e.stunnedUntil) ? '#fde047' : e.color; ctx.fill();
+                    ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 2; ctx.stroke();
+                    ctx.fillStyle = 'red'; ctx.fillRect(e.x-10, e.y-20, 20, 4);
+                    ctx.fillStyle = '#22c55e'; ctx.fillRect(e.x-10, e.y-20, 20*(e.hp/20), 4);
+                }
+            }
+
+            // 플레이어
+            if (now < buffUntil && buffType === 'invis') ctx.globalAlpha = 0.3;
+            ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI*2); ctx.fillStyle = player.color; ctx.fill();
+            ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 2; ctx.stroke();
+            if (now < buffUntil) {
+                if (buffType === 'shield') { ctx.beginPath(); ctx.arc(player.x, player.y, player.r+6, 0, Math.PI*2); ctx.strokeStyle = 'rgba(234, 88, 12, 0.8)'; ctx.lineWidth=3; ctx.stroke(); }
+                if (buffType === 'speed') { ctx.beginPath(); ctx.arc(player.x, player.y, player.r+4, 0, Math.PI*2); ctx.strokeStyle = 'rgba(20, 184, 166, 0.8)'; ctx.setLineDash([5,5]); ctx.stroke(); ctx.setLineDash([]); }
+            }
+            let pAngle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+            ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(player.x + Math.cos(pAngle)*20, player.y + Math.sin(pAngle)*20);
+            ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
+            ctx.globalAlpha = 1.0;
+
+            // 투사체
+            for (let b of bullets) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fillStyle = b.color; ctx.shadowBlur = 10; ctx.shadowColor = b.color; ctx.fill(); ctx.shadowBlur = 0; }
+            for (let r of rockets) {
+                ctx.beginPath(); ctx.arc(r.x, r.y, 8, 0, Math.PI*2); ctx.fillStyle = '#f97316'; ctx.fill();
+                ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - Math.cos(r.angle)*15, r.y - Math.sin(r.angle)*15); ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4; ctx.stroke();
+            }
+            for (let t of turrets) {
+                ctx.fillStyle = '#22c55e'; ctx.fillRect(t.x-12, t.y-12, 24, 24); ctx.strokeStyle = '#14532d'; ctx.lineWidth = 2; ctx.strokeRect(t.x-12, t.y-12, 24, 24);
+                ctx.beginPath(); ctx.arc(t.x, t.y, 6, 0, Math.PI*2); ctx.fillStyle = '#166534'; ctx.fill();
+            }
+
+            // 화면 이펙트
+            for (let s of smokes) { ctx.globalAlpha = Math.max(0, (1 - ((now - s.createdAt)/s.duration)) * 0.8); ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI*2); ctx.fillStyle = '#9ca3af'; ctx.fill(); ctx.globalAlpha = 1.0; }
+            for (let os of orbitalStrikes) {
+                if (!os.exploded) {
+                    ctx.beginPath(); ctx.arc(os.x, os.y, os.r, 0, Math.PI*2); ctx.fillStyle = `rgba(239, 68, 68, ${0.2+Math.abs(Math.sin((now-os.createdAt)/150))*0.3})`; ctx.fill();
+                    ctx.strokeStyle = 'rgba(239, 68, 68, 0.8)'; ctx.lineWidth = 2; ctx.setLineDash([10, 10]); ctx.stroke(); ctx.setLineDash([]);
+                } else {
+                    ctx.beginPath(); ctx.arc(os.x, os.y, os.r, 0, Math.PI*2); ctx.fillStyle = 'rgba(239, 68, 68, 0.9)'; ctx.fill();
+                    ctx.beginPath(); ctx.arc(os.x, os.y, os.r*0.6, 0, Math.PI*2); ctx.fillStyle = 'rgba(253, 224, 71, 0.9)'; ctx.fill();
+                }
+            }
+            for (let l of lasers) {
+                let alpha = 1 - ((now - l.createdAt) / l.duration);
+                ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x + Math.cos(l.angle)*1000, l.y + Math.sin(l.angle)*1000);
+                ctx.strokeStyle = `rgba(20, 184, 166, ${alpha})`; ctx.lineWidth = 15; ctx.stroke();
+                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`; ctx.lineWidth = 5; ctx.stroke();
+            }
+            for (let eq of earthquakes) {
+                let prog = (now - eq.createdAt) / eq.duration;
+                ctx.beginPath(); ctx.arc(eq.x, eq.y, eq.maxR*prog, 0, Math.PI*2);
+                ctx.fillStyle = `rgba(234, 88, 12, ${(1-prog)*0.3})`; ctx.fill();
+                ctx.strokeStyle = `rgba(234, 88, 12, ${1-prog})`; ctx.lineWidth = 5; ctx.stroke();
+            }
+            for (let t of teleports) {
+                ctx.beginPath(); ctx.moveTo(t.x1, t.y1); ctx.lineTo(t.x2, t.y2);
+                ctx.strokeStyle = `rgba(79, 70, 229, ${(1 - ((now-t.createdAt)/300))*0.5})`; ctx.lineWidth = player.r*2; ctx.lineCap='round'; ctx.stroke();
+            }
+            for (let h of heals) {
+                ctx.beginPath(); ctx.arc(h.x, h.y, player.r+10+(now-h.createdAt)*0.05, 0, Math.PI*2);
+                ctx.strokeStyle = `rgba(236, 72, 153, ${1 - ((now-h.createdAt)/600)})`; ctx.lineWidth = 4; ctx.stroke();
+            }
+
+            for (let f of flashes) {
+                let alpha = 1 - ((now - f.createdAt) / 500);
+                ctx.beginPath(); ctx.arc(f.x, f.y, 150, 0, Math.PI*2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.8})`; ctx.fill();
+            }
+            for (let p of poisonPools) {
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+                ctx.fillStyle = `rgba(34, 197, 94, 0.4)`; ctx.fill();
+                ctx.strokeStyle = `rgba(21, 128, 61, 0.8)`; ctx.lineWidth = 2; ctx.stroke();
+            }
+            for (let ew of eWalls) {
+                ctx.save();
+                ctx.translate(ew.x, ew.y); ctx.rotate(ew.angle);
+                ctx.fillStyle = '#14b8a6'; ctx.globalAlpha = 0.8;
+                ctx.fillRect(-ew.w/2, -ew.h/2, ew.w, ew.h);
+                ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 2; ctx.strokeRect(-ew.w/2, -ew.h/2, ew.w, ew.h);
+                ctx.restore();
+            }
+            for (let d of decoys) {
+                ctx.beginPath(); ctx.arc(d.x, d.y, player.r, 0, Math.PI*2);
+                ctx.fillStyle = player.color; ctx.globalAlpha = 0.5; ctx.fill();
+                ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.globalAlpha = 1.0;
+            }
+            
+            if (now < stimUntil) {
+                ctx.beginPath(); ctx.arc(player.x, player.y, player.r+8, 0, Math.PI*2);
+                ctx.strokeStyle = 'rgba(168, 85, 247, 0.6)'; ctx.lineWidth = 2; ctx.stroke();
+            }
+
+            // 마우스 커서
+            ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 4, 0, Math.PI*2); ctx.fillStyle = 'rgba(255, 255, 255, 0.5)'; ctx.fill();
+        }
+
+        // 루프
+        function gameLoop() {
+            update(); draw();
+            if (!isGameOver) loopId = requestAnimationFrame(gameLoop);
+        }
+
+        // 게임 시작
+        function startGame(agentType) {
+            currentAgent = agentType;
+            const agent = AGENTS[agentType];
+            player.color = agent.color; player.speed = agent.speed; player.hp = agent.hp; player.maxHp = agent.maxHp;
+            smokeCooldown = agent.smokeCd; qCooldown = agent.qCd; eCooldown = agent.eCd;
+            
+            lastQTime = 0; lastETime = 0; lastSmokeTime = 0; lastFireTime = 0;
+            isMouseDown = false;
+            
+            document.getElementById('charSelect').style.display = 'none';
+            document.getElementById('gameUI').classList.remove('hidden');
+            canvas.classList.remove('hidden');
+            
+            updateUI(); updateSkillUI(); gameLoop();
+        }
+    </script>
+</body>
+</html>
